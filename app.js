@@ -22,7 +22,7 @@ const DEFAULT_MOTION_PCT = 40;
 // so FPS is scaled with an exponent below 1. Approximate: confirm on real streams.
 const FPS_EXPONENT = 0.75;
 const HEADROOM = 1.2;
-const DISK_SIZES_TB = [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
+const DISK_SIZES_TB = [0.5, 1, 2, 3, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
 
 // A manual bitrate replaces the estimate entirely.
 function bitratePerCamera({ resolution, fps, codec, quality, override }) {
@@ -62,20 +62,46 @@ function fmt(n, digits = 2) {
   return n.toLocaleString('en-US', { maximumFractionDigits: digits });
 }
 
-// Smallest layout (disk size first, then disk count up to 8) whose usable capacity covers neededTB.
-function suggestDisks(neededTB, raid = 'none') {
-  if (!isFinite(neededTB) || neededTB <= 0) return '–';
+// Drive sizes are the labelled (decimal) sizes in TB. 0.5 = 500 GB.
+// A drive labelled 1 TB is shown as about 931 GiB by Windows and most recorders, and the
+// filesystem takes a little more, so only part of the label is really usable.
+const DEFAULT_USABLE_PCT = 93;
+
+function driveLabel(sizeTB) {
+  return sizeTB < 1 ? `${Math.round(sizeTB * 1000)} GB` : `${sizeTB} TB`;
+}
+
+// Returns { count, size, label, usableTB, text }. size 'auto' picks the smallest drive size that fits in 8 bays. Usable capacity = labelled capacity x usablePct / 100,
+// then RAID rules. Returns null when nothing fits in 24 drives.
+function planDisks(neededTB, raid = 'none', size = 'auto', usablePct = DEFAULT_USABLE_PCT) {
+  if (!isFinite(neededTB) || neededTB <= 0) return null;
   const rule = RAID_RULES[raid] || RAID_RULES.none;
-  for (const size of DISK_SIZES_TB) {
-    for (let n = rule.min; n <= 8; n++) {
-      const usable = rule.usable(n, size);
-      if (usable >= neededTB) {
-        if (raid === 'none' || !RAID_RULES[raid]) return n === 1 ? `1 × ${size} TB` : `${n} × ${size} TB`;
-        return `${n} × ${size} TB ${rule.label} (${fmt(usable, 1)} TB usable)`;
+  const pct = Math.min(100, Math.max(50, Number(usablePct) || DEFAULT_USABLE_PCT)) / 100;
+  const sizes = size === 'auto' ? DISK_SIZES_TB : [Number(size)];
+  // Auto: the smallest drive size that fits within 8 drives (typical NVR bay count), else
+  // the smallest size that fits within 24. A fixed size may use up to 24 drives.
+  let best = null;
+  for (const maxN of size === 'auto' ? [8, 24] : [24]) {
+    for (const s of sizes) {
+      for (let n = rule.min; n <= maxN; n++) {
+        const usable = rule.usable(n, s * pct);
+        if (usable >= neededTB - 1e-9) { best = { count: n, size: s, usableTB: usable }; break; }
       }
+      if (best) break;
     }
+    if (best) break;
   }
-  return `${fmt(neededTB, 1)} TB usable needed (${rule.label}, more than 8 disks)`;
+  if (!best) return null;
+  best.label = driveLabel(best.size);
+  best.text = `${best.count} × ${best.label}` + (raid === 'none' ? '' : ` ${rule.label}`);
+  return best;
+}
+
+function suggestDisks(neededTB, raid = 'none', size = 'auto', usablePct = DEFAULT_USABLE_PCT) {
+  if (!isFinite(neededTB) || neededTB <= 0) return '–';
+  const p = planDisks(neededTB, raid, size, usablePct);
+  if (!p) return `More than 24 drives needed (${fmt(neededTB, 1)} TB usable)`;
+  return `${p.text} (${fmt(p.usableTB, p.usableTB < 10 ? 2 : 1)} TB usable)`;
 }
 
 // Brand presets. Vendor values are the defaults their own online calculators fill in
@@ -120,13 +146,15 @@ function readInputs() {
     audioKbps: Math.max(0, Number(el('audioKbps').value) || 0),
     overheadPct: Math.max(0, Number(el('overheadPct').value) || 0),
     raid: el('raid').value,
+    driveSize: el('driveSize').value,
+    usablePct: Math.min(100, Math.max(50, Number(el('usablePct').value) || DEFAULT_USABLE_PCT)),
   };
 }
 
 function calculate() {
   const v = readInputs();
   if (v.preset === 'uniview' && !(Number(v.override) > 0)) {
-    for (const id of ['bitrateCam', 'bandwidthTotal', 'storageDay', 'storageTotal', 'diskSuggestion']) {
+    for (const id of ['bitrateCam', 'bandwidthTotal', 'storageDay', 'storageTotal', 'diskSuggestion', 'hddCount']) {
       document.getElementById(id).textContent = '–';
     }
     return;
@@ -146,7 +174,12 @@ function calculate() {
     totalTB >= 1
       ? `${fmt(totalTB)} TB (${fmt(gbToTiB(totalGB))} TiB)`
       : `${fmt(totalGB, 0)} GB (${fmt(gbToTiB(totalGB) * 1024, 0)} GiB)`;
-  document.getElementById('diskSuggestion').textContent = suggestDisks(totalTB * HEADROOM, v.raid);
+  document.getElementById('diskSuggestion').textContent = suggestDisks(totalTB * HEADROOM, v.raid, v.driveSize, v.usablePct);
+  const plan = planDisks(totalTB * HEADROOM, v.raid, v.driveSize, v.usablePct);
+  document.getElementById('hddCount').textContent = plan ? `${plan.count} × ${plan.label}` : '–';
+  document.getElementById('hddNote').textContent = plan
+    ? `Buy ${plan.count} drive${plan.count > 1 ? 's' : ''} labelled ${plan.label}${v.raid === 'none' ? '' : ' (' + RAID_RULES[v.raid].label + ')'}. Each gives about ${fmt(plan.size * v.usablePct / 100 * 1000 / 1.0737, 0)} GiB of real space in Windows or the recorder; you need ${fmt(totalTB * HEADROOM, 2)} TB usable (including 20% headroom).`
+    : 'More than 24 drives needed: pick a bigger drive size.';
 
   const note = document.getElementById('overrideNote');
   if (note) note.hidden = !(Number(v.override) > 0);
@@ -178,5 +211,7 @@ if (typeof module === 'object' && module.exports) {
     gbToTiB,
     FPS_EXPONENT,
     suggestDisks,
+    planDisks,
+    DEFAULT_USABLE_PCT,
   };
 }
