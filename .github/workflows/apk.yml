@@ -45,7 +45,7 @@ jobs:
       - name: Prepare web files
         run: |
           mkdir www
-          cp index.html app.js style.css manifest.webmanifest icon.svg icon-maskable.svg apple-touch-icon.png www/
+          cp index.html app.js i18n.js style.css manifest.webmanifest icon.svg icon-maskable.svg apple-touch-icon.png www/
 
       - name: Create the Android project (Capacitor)
         run: |
