@@ -70,3 +70,9 @@ Issues and pull requests are welcome. If you have better typical-bitrate data fo
 ## License
 
 [MIT](LICENSE) © 2026 Ahmed Ghamry
+
+## Modes and app
+
+- Mode toggle: "How many hard drives do I need?" (give retention days) or "How many days will my drives record?" (give drive size, count and RAID). Both use the same settings and the same usable-capacity logic.
+- Install as an app (PWA): open the page in Chrome or Safari and choose "Install app" / "Add to Home Screen". It works offline after the first load.
+- Author: Ahmed Ghamry.
