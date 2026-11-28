@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>cctv-calc — CCTV Storage &amp; Bandwidth Calculator</title>
+<meta name="description" content="Open-source calculator for CCTV storage and network bandwidth: cameras, resolution, codec, FPS, retention.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>cctv-calc</h1>
+  <p class="tagline">CCTV storage &amp; bandwidth calculator</p>
+</header>
+<main>
+  <section class="card" id="inputs">
+    <h2>System</h2>
+    <div class="grid">
+      <label>Cameras
+        <input type="number" id="cameras" min="1" max="2000" value="16">
+      </label>
+      <label>Resolution
+        <select id="resolution">
+          <option value="720p">1 MP — 1280×720</option>
+          <option value="1080p" selected>2 MP — 1920×1080</option>
+          <option value="3mp">3 MP — 2048×1536</option>
+          <option value="4mp">4 MP — 2560×1440</option>
+          <option value="5mp">5 MP — 2592×1944</option>
+          <option value="4k">8 MP 4K — 3840×2160</option>
+        </select>
+      </label>
+      <label>Codec
+        <select id="codec">
+          <option value="h264">H.264</option>
+          <option value="h265" selected>H.265</option>
+          <option value="h265plus">H.265+</option>
+        </select>
+      </label>
+      <label>Frame rate (FPS)
+        <input type="number" id="fps" min="1" max="60" value="25">
+      </label>
+      <label>Video quality
+        <select id="quality">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+      <label>Recording mode
+        <select id="mode">
+          <option value="continuous" selected>Continuous</option>
+          <option value="motion">Motion (≈40% storage)</option>
+        </select>
+      </label>
+      <label>Recording hours / day
+        <input type="number" id="hours" min="1" max="24" value="24">
+      </label>
+      <label>Retention (days)
+        <input type="number" id="days" min="1" max="3650" value="30">
+      </label>
+    </div>
+  </section>
+
+  <section class="card" id="results">
+    <h2>Results</h2>
+    <div class="results-grid">
+      <div class="stat"><span class="value" id="bitrateCam">–</span><span class="label">Bitrate / camera (Mbps)</span></div>
+      <div class="stat"><span class="value" id="bandwidthTotal">–</span><span class="label">Total bandwidth (Mbps)</span></div>
+      <div class="stat"><span class="value" id="storageDay">–</span><span class="label">Storage / day (GB)</span></div>
+      <div class="stat"><span class="value" id="storageTotal">–</span><span class="label">Total storage</span></div>
+      <div class="stat"><span class="value" id="diskSuggestion">–</span><span class="label">Suggested disks (+20% headroom)</span></div>
+    </div>
+    <p class="hint">Results update live. Bandwidth assumes continuous streaming; motion mode reduces storage only.</p>
+  </section>
+
+  <section class="card" id="formula">
+    <h2>How it works</h2>
+    <p><code>Storage (GB) = bitrate (Mbps) × 3,600 × hours/day × days × cameras ÷ 8 ÷ 1,024</code></p>
+    <p>Base bitrates are typical values for medium-quality H.264 at 25 FPS, scaled by resolution, frame rate, codec (H.265 ≈ 50%, H.265+ ≈ 35% of H.264) and quality level. Always confirm final sizing against your camera/NVR datasheet.</p>
+  </section>
+</main>
+<footer>
+  <p>Open source under the MIT license · <a href="https://github.com/medoghamry13-coder/cctv-calc">github.com/medoghamry13-coder/cctv-calc</a></p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
