@@ -1,6 +1,6 @@
 // Offline cache. Bump CACHE when files change so installed copies update.
-const CACHE = 'cctv-calc-v3';
-const FILES = ['./', './index.html', './app.js', './style.css', './manifest.webmanifest',
+const CACHE = 'cctv-calc-v4';
+const FILES = ['./', './index.html', './app.js', './i18n.js', './style.css', './manifest.webmanifest',
   './icon.svg', './icon-maskable.svg'];
 
 self.addEventListener('install', (e) => {
