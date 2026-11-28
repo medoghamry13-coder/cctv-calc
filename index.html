@@ -61,8 +61,48 @@
       <label>Recording mode
         <select id="mode">
           <option value="continuous" selected>Continuous</option>
-          <option value="motion">Motion (≈40% storage)</option>
+          <option value="motion">Motion (set % below)</option>
         </select>
+      </label>
+      <label>Motion: % of time recorded
+        <input type="number" id="motionPct" min="1" max="100" value="40">
+      </label>
+      <label>Audio per camera (kbps)
+        <input type="number" id="audioKbps" min="0" max="512" step="8" value="0">
+      </label>
+      <label>NVR / filesystem overhead (%)
+        <input type="number" id="overheadPct" min="0" max="50" value="0">
+      </label>
+      <label>RAID
+        <select id="raid">
+          <option value="none" selected>None (single disks)</option>
+          <option value="raid1">RAID 1 (2 disks)</option>
+          <option value="raid5">RAID 5</option>
+          <option value="raid6">RAID 6</option>
+          <option value="raid10">RAID 10</option>
+        </select>
+      </label>
+      <label>Hard drive size to buy
+        <select id="driveSize">
+          <option value="auto" selected>Auto (fewest drives)</option>
+          <option value="0.5">500 GB</option>
+          <option value="1">1 TB</option>
+          <option value="2">2 TB</option>
+          <option value="3">3 TB</option>
+          <option value="4">4 TB</option>
+          <option value="6">6 TB</option>
+          <option value="8">8 TB</option>
+          <option value="10">10 TB</option>
+          <option value="12">12 TB</option>
+          <option value="14">14 TB</option>
+          <option value="16">16 TB</option>
+          <option value="18">18 TB</option>
+          <option value="20">20 TB</option>
+          <option value="22">22 TB</option>
+        </select>
+      </label>
+      <label>Usable space per drive (%)
+        <input type="number" id="usablePct" min="50" max="100" value="93">
       </label>
       <label>Recording hours / day
         <input type="number" id="hours" min="1" max="24" value="24">
@@ -82,17 +122,20 @@
       <div class="stat"><span class="value" id="bandwidthTotal">–</span><span class="label">Total bandwidth (Mbps)</span></div>
       <div class="stat"><span class="value" id="storageDay">–</span><span class="label">Storage / day (GB)</span></div>
       <div class="stat"><span class="value" id="storageTotal">–</span><span class="label">Total storage</span></div>
-      <div class="stat"><span class="value" id="diskSuggestion">–</span><span class="label">Suggested disks (raw, +20% headroom)</span></div>
+      <div class="stat"><span class="value" id="hddCount">–</span><span class="label">Hard drives to buy</span></div>
+      <div class="stat"><span class="value" id="diskSuggestion">–</span><span class="label">Suggested disks (+20% headroom)</span></div>
     </div>
+    <p class="hint" id="hddNote"></p>
+    <p class="hint">A drive labelled 1 TB holds 1,000,000,000,000 bytes, but Windows and most recorders show about 931 GiB, and formatting takes a little more. The default of 93% usable is an approximation: change it if your recorder shows different figures.</p>
     <p class="hint">Results update live. Bandwidth assumes continuous streaming; motion mode reduces storage only.</p>
   </section>
 
   <section class="card" id="formula">
     <h2>How it works</h2>
     <p><code>Storage (GB) = bitrate (Mbps) × 3,600 × hours/day × days × cameras ÷ 8 ÷ 1,000</code></p>
-    <p>Units are decimal: 1 GB = 1,000 MB and 1 TB = 1,000 GB, the way drive capacity is labelled. Base bitrates are field-calibrated from real H.265 installs at 15 FPS and Medium quality (about 0.4 Mbps per 2 MP camera), not manufacturer datasheet maxima. They scale with resolution, frame rate, codec (H.264 ≈ 1.8× H.265, H.265+ ≈ 0.7×) and quality. Motion recording is counted at 40% of continuous storage.</p>
+    <p>Units are decimal: 1 GB = 1,000 MB and 1 TB = 1,000 GB, the way drive capacity is labelled. Base bitrates are field-calibrated from real H.265 installs at 15 FPS and Medium quality (about 0.4 Mbps per 2 MP camera), not manufacturer datasheet maxima. They scale with resolution, frame rate (with an exponent of 0.75, since bitrate does not grow 1:1 with FPS, so treat FPS changes as approximate), codec (H.264 ≈ 1.8× H.265, H.265+ ≈ 0.7×) and quality. Motion recording counts the percentage of time you set (default 40%); pre- and post-event recording pushes real usage higher. Optional audio and NVR/filesystem overhead are added on top. Totals are shown in decimal TB and binary TiB, since recorders and operating systems often show TiB.</p>
     <p><strong>Profiles:</strong> pick the brand you are installing. Dahua and Hikvision fill the default their own online calculators use for 1080P H.265 at 25 FPS (2048 Kbps per channel): <a href="https://dhtools.dahuasecurity.com/DiskBandwidthCalculator/">Dahua Disk &amp; Bandwidth Calculator</a>, <a href="https://tools.hikvision.com/calculatorTool/index.html#/?lan=en&amp;toolId=TS20200928113A13">Hikvision Storage and Network Calculator</a> (retired by Hikvision, still online). Uniview publishes no default bitrate, so that profile asks for yours. Field-calibrated and Manual stay available.</p>
-    <p>Use <strong>Bitrate override</strong> when you know the camera's configured bitrate: it replaces the estimate and ignores resolution, codec, FPS and quality. Disk suggestions are raw capacity with 20% headroom, before RAID or NVR limits. Always confirm final sizing against your camera/NVR datasheet.</p>
+    <p>Use <strong>Bitrate override</strong> when you know the camera's configured bitrate: it replaces the estimate and ignores resolution, codec, FPS and quality. Disk suggestions add 20% headroom and follow the RAID level you pick (usable capacity after parity or mirroring, up to 8 disks of equal size). Average bitrate sizes storage; peak bitrate matters for network and recorder limits. Always confirm final sizing against your camera/NVR datasheet.</p>
   </section>
 </main>
 <footer>
