@@ -66,3 +66,9 @@ code {
 }
 footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 2rem 1rem; }
 a { color: var(--accent); }
+header { position: relative; }
+.stat .value, .stat .label { unicode-bidi: plaintext; text-align: start; }
+input[type="number"] { text-align: start; }
+code { direction: ltr; unicode-bidi: isolate; }
+[dir="rtl"] body { font-family: "Segoe UI", Tahoma, -apple-system, Roboto, Arial, sans-serif; }
+[dir="rtl"] td, [dir="rtl"] th { text-align: start; }
