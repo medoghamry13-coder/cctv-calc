@@ -127,6 +127,14 @@
     </div>
     <p class="hint" id="hddNote"></p>
     <p class="hint">A drive labelled 1 TB holds 1,000,000,000,000 bytes, but Windows and most recorders show about 931 GiB, and formatting takes a little more. The default of 93% usable is an approximation: change it if your recorder shows different figures.</p>
+    <details>
+      <summary>Approximate usable capacity per drive</summary>
+      <table>
+        <thead><tr><th>Label</th><th>Shown by Windows / recorder</th><th>After formatting (about)</th><th>Used for planning</th></tr></thead>
+        <tbody id="driveTable"></tbody>
+      </table>
+      <p class="hint">Approximate figures. A label uses decimal units (1 TB = 10^12 bytes) while Windows and recorders show binary GiB. Formatting loss of about 2% is an assumption. Planning uses the usable-space percentage above.</p>
+    </details>
     <p class="hint">Results update live. Bandwidth assumes continuous streaming; motion mode reduces storage only.</p>
   </section>
 
