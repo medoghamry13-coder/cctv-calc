@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -13,40 +13,44 @@
 <style>
   .byline { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 8px; font-size: 0.9rem; opacity: 0.9; }
   .byline img { width: 40px; height: 40px; border-radius: 50%; }
+  .lang { position: absolute; top: 12px; inset-inline-end: 12px; display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; direction: ltr; }
+  .lang button { background: var(--card); color: var(--muted); border: 0; padding: 6px 12px; font-size: 0.9rem; cursor: pointer; font-family: inherit; }
+  .lang button[aria-pressed="true"] { background: var(--accent); color: #fff; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <header>
+  <div class="lang" role="group" aria-label="Language / اللغة"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="ar" aria-pressed="false">عربي</button></div>
   <h1>cctv-calc</h1>
-  <p class="tagline">CCTV storage &amp; bandwidth calculator</p>
-  <div class="byline"><img src="icon.svg" alt="Ahmed Ghamry" width="40" height="40"><span>By Ahmed Ghamry</span></div>
+  <p class="tagline" data-i18n="tagline">CCTV storage &amp; bandwidth calculator</p>
+  <div class="byline"><img src="icon.svg" alt="Ahmed Ghamry" width="40" height="40"><span data-i18n="by">By Ahmed Ghamry</span></div>
 </header>
 <main>
   <section class="card" id="inputs">
-    <h2>System</h2>
+    <h2 data-i18n="sys">System</h2>
     <div class="grid">
-      <label>Mode
+      <label><span data-i18n="lbl_mode">Mode</span>
         <select id="calcMode">
-          <option value="plan" selected>How many hard drives do I need?</option>
-          <option value="days">How many days will my drives record?</option>
+          <option value="plan" selected data-i18n="mode_plan">How many hard drives do I need?</option>
+          <option value="days" data-i18n="mode_days">How many days will my drives record?</option>
         </select>
       </label>
     </div>
     <div class="grid">
-      <label>Profile
+      <label><span data-i18n="lbl_profile">Profile</span>
         <select id="preset">
-          <option value="field" selected>Field-calibrated (real installs)</option>
-          <option value="dahua">Dahua default</option>
-          <option value="hikvision">Hikvision default</option>
-          <option value="uniview">Uniview (enter your bitrate)</option>
-          <option value="manual">Manual (free)</option>
+          <option value="field" selected data-i18n="p_field">Field-calibrated (real installs)</option>
+          <option value="dahua" data-i18n="p_dahua">Dahua default</option>
+          <option value="hikvision" data-i18n="p_hik">Hikvision default</option>
+          <option value="uniview" data-i18n="p_uni">Uniview (enter your bitrate)</option>
+          <option value="manual" data-i18n="p_manual">Manual (free)</option>
         </select>
       </label>
-      <label>Cameras
+      <label><span data-i18n="lbl_cams">Cameras</span>
         <input type="number" id="cameras" min="1" max="2000" value="4">
       </label>
-      <label>Resolution
+      <label><span data-i18n="lbl_res">Resolution</span>
         <select id="resolution">
           <option value="720p">1 MP — 1280×720</option>
           <option value="1080p" selected>2 MP — 1920×1080</option>
@@ -56,57 +60,57 @@
           <option value="4k">8 MP 4K — 3840×2160</option>
         </select>
       </label>
-      <label>Codec
+      <label><span data-i18n="lbl_codec">Codec</span>
         <select id="codec">
           <option value="h264">H.264</option>
           <option value="h265" selected>H.265</option>
           <option value="h265plus">H.265+</option>
         </select>
       </label>
-      <label>Frame rate (FPS)
+      <label><span data-i18n="lbl_fps">Frame rate (FPS)</span>
         <input type="number" id="fps" min="1" max="60" value="15">
       </label>
-      <label>Video quality
+      <label><span data-i18n="lbl_quality">Video quality</span>
         <select id="quality">
-          <option value="low">Low</option>
-          <option value="medium" selected>Medium</option>
-          <option value="high">High</option>
+          <option value="low" data-i18n="q_low">Low</option>
+          <option value="medium" selected data-i18n="q_med">Medium</option>
+          <option value="high" data-i18n="q_high">High</option>
         </select>
       </label>
-      <label>Bitrate override (Mbps)
-        <input type="number" id="bitrateOverride" min="0.05" max="200" step="0.05" placeholder="auto">
+      <label><span data-i18n="lbl_override">Bitrate override (Mbps)</span>
+        <input type="number" id="bitrateOverride" min="0.05" max="200" step="0.05" placeholder="auto" data-i18n-ph="auto">
       </label>
-      <label>Recording mode
+      <label><span data-i18n="lbl_recmode">Recording mode</span>
         <select id="mode">
-          <option value="continuous" selected>Continuous</option>
-          <option value="motion">Motion (set % below)</option>
+          <option value="continuous" selected data-i18n="rec_cont">Continuous</option>
+          <option value="motion" data-i18n="rec_motion">Motion (set % below)</option>
         </select>
       </label>
-      <label>Motion: % of time recorded
+      <label><span data-i18n="lbl_motion">Motion: % of time recorded</span>
         <input type="number" id="motionPct" min="1" max="100" value="40">
       </label>
-      <label>Audio per camera (kbps)
+      <label><span data-i18n="lbl_audio">Audio per camera (kbps)</span>
         <input type="number" id="audioKbps" min="0" max="512" step="8" value="0">
       </label>
-      <label>NVR / filesystem overhead (%)
+      <label><span data-i18n="lbl_over">NVR / filesystem overhead (%)</span>
         <input type="number" id="overheadPct" min="0" max="50" value="0">
       </label>
-      <label>RAID
+      <label><span data-i18n="lbl_raid">RAID</span>
         <select id="raid">
-          <option value="none" selected>None (single disks)</option>
-          <option value="raid1">RAID 1 (2 disks)</option>
+          <option value="none" selected data-i18n="raid_none">None (single disks)</option>
+          <option value="raid1" data-i18n="raid_1">RAID 1 (2 disks)</option>
           <option value="raid5">RAID 5</option>
           <option value="raid6">RAID 6</option>
           <option value="raid10">RAID 10</option>
         </select>
       </label>
-      <label data-mode="days" hidden>Number of drives installed
+      <label data-mode="days" hidden><span data-i18n="lbl_count">Number of drives installed</span>
         <input type="number" id="driveCount" min="1" max="24" value="1">
       </label>
-      <label>Hard drive size
+      <label><span data-i18n="lbl_size">Hard drive size</span>
 
         <select id="driveSize">
-          <option value="auto" selected>Auto (fewest drives)</option>
+          <option value="auto" selected data-i18n="size_auto">Auto (fewest drives)</option>
           <option value="0.5">500 GB</option>
           <option value="1">1 TB</option>
           <option value="2">2 TB</option>
@@ -123,56 +127,57 @@
           <option value="22">22 TB</option>
         </select>
       </label>
-      <label>Usable space per drive (%)
+      <label><span data-i18n="lbl_usable">Usable space per drive (%)</span>
         <input type="number" id="usablePct" min="50" max="100" value="93">
       </label>
-      <label>Recording hours / day
+      <label><span data-i18n="lbl_hours">Recording hours / day</span>
         <input type="number" id="hours" min="1" max="24" value="24">
       </label>
-      <label data-mode="plan">Retention (days)
+      <label data-mode="plan"><span data-i18n="lbl_ret">Retention (days)</span>
         <input type="number" id="days" min="1" max="3650" value="30">
       </label>
     </div>
     <p class="hint" id="presetNote"></p>
-    <p class="hint" id="overrideNote" hidden>Manual bitrate in use: resolution, codec, FPS and quality are ignored.</p>
+    <p class="hint" id="overrideNote" hidden data-i18n="overrideNote">Manual bitrate in use: resolution, codec, FPS and quality are ignored.</p>
   </section>
 
   <section class="card" id="results">
-    <h2>Results</h2>
+    <h2 data-i18n="results">Results</h2>
     <div class="results-grid">
-      <div class="stat"><span class="value" id="bitrateCam">–</span><span class="label">Bitrate / camera (Mbps)</span></div>
-      <div class="stat"><span class="value" id="bandwidthTotal">–</span><span class="label">Total bandwidth (Mbps)</span></div>
-      <div class="stat"><span class="value" id="storageDay">–</span><span class="label">Storage / day (GB)</span></div>
-      <div class="stat" data-mode="days" hidden><span class="value" id="daysOut">–</span><span class="label">Days of recording</span></div>
-      <div class="stat" data-mode="plan"><span class="value" id="storageTotal">–</span><span class="label">Total storage</span></div>
-      <div class="stat" data-mode="plan"><span class="value" id="hddCount">–</span><span class="label">Hard drives to buy</span></div>
-      <div class="stat" data-mode="plan"><span class="value" id="diskSuggestion">–</span><span class="label">Suggested disks (+20% headroom)</span></div>
+      <div class="stat"><span class="value" id="bitrateCam">–</span><span class="label" data-i18n="l_bitrate">Bitrate / camera (Mbps)</span></div>
+      <div class="stat"><span class="value" id="bandwidthTotal">–</span><span class="label" data-i18n="l_bw">Total bandwidth (Mbps)</span></div>
+      <div class="stat"><span class="value" id="storageDay">–</span><span class="label" data-i18n="l_day">Storage / day (GB)</span></div>
+      <div class="stat" data-mode="days" hidden><span class="value" id="daysOut">–</span><span class="label" data-i18n="l_days">Days of recording</span></div>
+      <div class="stat" data-mode="plan"><span class="value" id="storageTotal">–</span><span class="label" data-i18n="l_total">Total storage</span></div>
+      <div class="stat" data-mode="plan"><span class="value" id="hddCount">–</span><span class="label" data-i18n="l_buy">Hard drives to buy</span></div>
+      <div class="stat" data-mode="plan"><span class="value" id="diskSuggestion">–</span><span class="label" data-i18n="l_sugg">Suggested disks (+20% headroom)</span></div>
     </div>
     <p class="hint" data-mode="days" hidden id="daysNote"></p>
     <p class="hint" data-mode="plan" id="hddNote"></p>
-    <p class="hint">A drive labelled 1 TB holds 1,000,000,000,000 bytes, but Windows and most recorders show about 931 GiB, and formatting takes a little more. The default of 93% usable is an approximation: change it if your recorder shows different figures.</p>
+    <p class="hint" data-i18n-html="hint_drive">A drive labelled 1 TB holds 1,000,000,000,000 bytes, but Windows and most recorders show about 931 GiB, and formatting takes a little more. The default of 93% usable is an approximation: change it if your recorder shows different figures.</p>
     <details>
-      <summary>Approximate usable capacity per drive</summary>
+      <summary data-i18n="tbl_sum">Approximate usable capacity per drive</summary>
       <table>
-        <thead><tr><th>Label</th><th>Shown by Windows / recorder</th><th>After formatting (about)</th><th>Used for planning</th></tr></thead>
+        <thead><tr><th data-i18n="th1">Label</th><th data-i18n="th2">Shown by Windows / recorder</th><th data-i18n="th3">After formatting (about)</th><th data-i18n="th4">Used for planning</th></tr></thead>
         <tbody id="driveTable"></tbody>
       </table>
-      <p class="hint">Approximate figures. A label uses decimal units (1 TB = 10^12 bytes) while Windows and recorders show binary GiB. Formatting loss of about 2% is an assumption. Planning uses the usable-space percentage above.</p>
+      <p class="hint" data-i18n-html="hint_tbl">Approximate figures. A label uses decimal units (1 TB = 10^12 bytes) while Windows and recorders show binary GiB. Formatting loss of about 2% is an assumption. Planning uses the usable-space percentage above.</p>
     </details>
-    <p class="hint">Results update live. Bandwidth assumes continuous streaming; motion mode reduces storage only.</p>
+    <p class="hint" data-i18n="hint_live">Results update live. Bandwidth assumes continuous streaming; motion mode reduces storage only.</p>
   </section>
 
   <section class="card" id="formula">
-    <h2>How it works</h2>
-    <p><code>Storage (GB) = bitrate (Mbps) × 3,600 × hours/day × days × cameras ÷ 8 ÷ 1,000</code></p>
-    <p>Units are decimal: 1 GB = 1,000 MB and 1 TB = 1,000 GB, the way drive capacity is labelled. Base bitrates are field-calibrated from real H.265 installs at 15 FPS and Medium quality (about 0.4 Mbps per 2 MP camera), not manufacturer datasheet maxima. They scale with resolution, frame rate (with an exponent of 0.75, since bitrate does not grow 1:1 with FPS, so treat FPS changes as approximate), codec (H.264 ≈ 1.8× H.265, H.265+ ≈ 0.7×) and quality. Motion recording counts the percentage of time you set (default 40%); pre- and post-event recording pushes real usage higher. Optional audio and NVR/filesystem overhead are added on top. Totals are shown in decimal TB and binary TiB, since recorders and operating systems often show TiB.</p>
-    <p><strong>Profiles:</strong> pick the brand you are installing. Dahua and Hikvision fill the default their own online calculators use for 1080P H.265 at 25 FPS (2048 Kbps per channel): <a href="https://dhtools.dahuasecurity.com/DiskBandwidthCalculator/">Dahua Disk &amp; Bandwidth Calculator</a>, <a href="https://tools.hikvision.com/calculatorTool/index.html#/?lan=en&amp;toolId=TS20200928113A13">Hikvision Storage and Network Calculator</a> (retired by Hikvision, still online). Uniview publishes no default bitrate, so that profile asks for yours. Field-calibrated and Manual stay available.</p>
-    <p>Use <strong>Bitrate override</strong> when you know the camera's configured bitrate: it replaces the estimate and ignores resolution, codec, FPS and quality. Disk suggestions add 20% headroom and follow the RAID level you pick (usable capacity after parity or mirroring, up to 8 disks of equal size). Average bitrate sizes storage; peak bitrate matters for network and recorder limits. Always confirm final sizing against your camera/NVR datasheet.</p>
+    <h2 data-i18n="how">How it works</h2>
+    <p><code dir="ltr">Storage (GB) = bitrate (Mbps) × 3,600 × hours/day × days × cameras ÷ 8 ÷ 1,000</code></p>
+    <p data-i18n-html="how1">Units are decimal: 1 GB = 1,000 MB and 1 TB = 1,000 GB, the way drive capacity is labelled. Base bitrates are field-calibrated from real H.265 installs at 15 FPS and Medium quality (about 0.4 Mbps per 2 MP camera), not manufacturer datasheet maxima. They scale with resolution, frame rate (with an exponent of 0.75, since bitrate does not grow 1:1 with FPS, so treat FPS changes as approximate), codec (H.264 ≈ 1.8× H.265, H.265+ ≈ 0.7×) and quality. Motion recording counts the percentage of time you set (default 40%); pre- and post-event recording pushes real usage higher. Optional audio and NVR/filesystem overhead are added on top. Totals are shown in decimal TB and binary TiB, since recorders and operating systems often show TiB.</p>
+    <p data-i18n-html="how2"><strong>Profiles:</strong> pick the brand you are installing. Dahua and Hikvision fill the default their own online calculators use for 1080P H.265 at 25 FPS (2048 Kbps per channel): <a href="https://dhtools.dahuasecurity.com/DiskBandwidthCalculator/">Dahua Disk &amp; Bandwidth Calculator</a>, <a href="https://tools.hikvision.com/calculatorTool/index.html#/?lan=en&amp;toolId=TS20200928113A13">Hikvision Storage and Network Calculator</a> (retired by Hikvision, still online). Uniview publishes no default bitrate, so that profile asks for yours. Field-calibrated and Manual stay available.</p>
+    <p data-i18n-html="how3">Use <strong>Bitrate override</strong> when you know the camera's configured bitrate: it replaces the estimate and ignores resolution, codec, FPS and quality. Disk suggestions add 20% headroom and follow the RAID level you pick (usable capacity after parity or mirroring, up to 8 disks of equal size). Average bitrate sizes storage; peak bitrate matters for network and recorder limits. Always confirm final sizing against your camera/NVR datasheet.</p>
   </section>
 </main>
 <footer>
-  <p>Open source under the MIT license · <a href="https://github.com/medoghamry13-coder/cctv-calc">github.com/medoghamry13-coder/cctv-calc</a></p>
+  <p data-i18n-html="foot">Open source under the MIT license · <a href="https://github.com/medoghamry13-coder/cctv-calc">github.com/medoghamry13-coder/cctv-calc</a></p>
 </footer>
+<script src="i18n.js"></script>
 <script src="app.js"></script>
 <script>
   if ('serviceWorker' in navigator) {
