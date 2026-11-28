@@ -1,0 +1,81 @@
+name: Build Android APK and icons
+
+# Free build on GitHub-hosted runners. Runs when this file changes or when started by hand
+# (Actions tab > Build Android APK and icons > Run workflow).
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install image tools
+        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin
+
+      - name: Make PNG icons from icon.svg
+        run: |
+          rsvg-convert -w 180 -h 180 icon.svg -o apple-touch-icon.png
+          rsvg-convert -w 192 -h 192 icon.svg -o icon-192.png
+          rsvg-convert -w 512 -h 512 icon.svg -o icon-512.png
+
+      - name: Commit apple-touch-icon.png to the repo
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add apple-touch-icon.png
+          git diff --cached --quiet || (git commit -m "Add apple-touch-icon.png (generated from icon.svg)" && git push)
+
+      - name: Prepare web files
+        run: |
+          mkdir www
+          cp index.html app.js style.css manifest.webmanifest icon.svg icon-maskable.svg apple-touch-icon.png www/
+
+      - name: Create the Android project (Capacitor)
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "CCTV Calc" com.medoghamry.cctvcalc --web-dir www
+          npx cap add android
+          npx cap sync android
+
+      - name: Use the avatar as the launcher icon
+        run: |
+          res=android/app/src/main/res
+          rm -rf $res/mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            name=${d%%:*}; size=${d##*:}
+            for f in ic_launcher ic_launcher_round ic_launcher_foreground; do
+              rsvg-convert -w $size -h $size icon.svg -o $res/mipmap-$name/$f.png
+            done
+          done
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Publish to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk cctv-calc.apk
+          sha256sum cctv-calc.apk | tee cctv-calc.apk.sha256
+          gh release create "apk-${{ github.run_number }}" cctv-calc.apk cctv-calc.apk.sha256 \
+            --title "cctv-calc Android APK (build ${{ github.run_number }})" \
+            --notes "Unofficial sideload build of the cctv-calc web app by Ahmed Ghamry. Signed with a debug key: Android shows an install warning, and a later build uses a different key, so uninstall the old one before installing a new one. Check the SHA-256 in cctv-calc.apk.sha256."
