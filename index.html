@@ -17,7 +17,7 @@
     <h2>System</h2>
     <div class="grid">
       <label>Cameras
-        <input type="number" id="cameras" min="1" max="2000" value="16">
+        <input type="number" id="cameras" min="1" max="2000" value="4">
       </label>
       <label>Resolution
         <select id="resolution">
@@ -37,7 +37,7 @@
         </select>
       </label>
       <label>Frame rate (FPS)
-        <input type="number" id="fps" min="1" max="60" value="25">
+        <input type="number" id="fps" min="1" max="60" value="15">
       </label>
       <label>Video quality
         <select id="quality">
@@ -45,6 +45,9 @@
           <option value="medium" selected>Medium</option>
           <option value="high">High</option>
         </select>
+      </label>
+      <label>Bitrate override (Mbps)
+        <input type="number" id="bitrateOverride" min="0.05" max="200" step="0.05" placeholder="auto">
       </label>
       <label>Recording mode
         <select id="mode">
@@ -59,6 +62,7 @@
         <input type="number" id="days" min="1" max="3650" value="30">
       </label>
     </div>
+    <p class="hint" id="overrideNote" hidden>Manual bitrate in use: resolution, codec, FPS and quality are ignored.</p>
   </section>
 
   <section class="card" id="results">
@@ -68,15 +72,16 @@
       <div class="stat"><span class="value" id="bandwidthTotal">–</span><span class="label">Total bandwidth (Mbps)</span></div>
       <div class="stat"><span class="value" id="storageDay">–</span><span class="label">Storage / day (GB)</span></div>
       <div class="stat"><span class="value" id="storageTotal">–</span><span class="label">Total storage</span></div>
-      <div class="stat"><span class="value" id="diskSuggestion">–</span><span class="label">Suggested disks (+20% headroom)</span></div>
+      <div class="stat"><span class="value" id="diskSuggestion">–</span><span class="label">Suggested disks (raw, +20% headroom)</span></div>
     </div>
     <p class="hint">Results update live. Bandwidth assumes continuous streaming; motion mode reduces storage only.</p>
   </section>
 
   <section class="card" id="formula">
     <h2>How it works</h2>
-    <p><code>Storage (GB) = bitrate (Mbps) × 3,600 × hours/day × days × cameras ÷ 8 ÷ 1,024</code></p>
-    <p>Base bitrates are typical values for medium-quality H.264 at 25 FPS, scaled by resolution, frame rate, codec (H.265 ≈ 50%, H.265+ ≈ 35% of H.264) and quality level. Always confirm final sizing against your camera/NVR datasheet.</p>
+    <p><code>Storage (GB) = bitrate (Mbps) × 3,600 × hours/day × days × cameras ÷ 8 ÷ 1,000</code></p>
+    <p>Units are decimal: 1 GB = 1,000 MB and 1 TB = 1,000 GB, the way drive capacity is labelled. Base bitrates are field-calibrated from real H.265 installs at 15 FPS and Medium quality (about 0.4 Mbps per 2 MP camera), not manufacturer datasheet maxima. They scale with resolution, frame rate, codec (H.264 ≈ 1.8× H.265, H.265+ ≈ 0.7×) and quality. Motion recording is counted at 40% of continuous storage.</p>
+    <p>Use <strong>Bitrate override</strong> when you know the camera's configured bitrate: it replaces the estimate and ignores resolution, codec, FPS and quality. Disk suggestions are raw capacity with 20% headroom, before RAID or NVR limits. Always confirm final sizing against your camera/NVR datasheet.</p>
   </section>
 </main>
 <footer>
