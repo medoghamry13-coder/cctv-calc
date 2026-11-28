@@ -17,7 +17,10 @@ const RESOLUTION_BASE_MBPS = {
 const BASE_FPS = 15;
 const CODEC_FACTOR = { h264: 1.8, h265: 1, h265plus: 0.7 };
 const QUALITY_FACTOR = { low: 0.7, medium: 1, high: 1.4 };
-const MOTION_STORAGE_FACTOR = 0.4;
+const DEFAULT_MOTION_PCT = 40;
+// Bitrate does not scale 1:1 with frame rate (I-frames and GOP structure stay fixed),
+// so FPS is scaled with an exponent below 1. Approximate: confirm on real streams.
+const FPS_EXPONENT = 0.75;
 const HEADROOM = 1.2;
 const DISK_SIZES_TB = [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
 
@@ -27,15 +30,29 @@ function bitratePerCamera({ resolution, fps, codec, quality, override }) {
   if (isFinite(manual) && manual > 0) return manual;
   const base = RESOLUTION_BASE_MBPS[resolution] ?? RESOLUTION_BASE_MBPS['1080p'];
   const f = Math.min(60, Math.max(1, Number(fps) || BASE_FPS));
-  return base * (f / BASE_FPS) * (CODEC_FACTOR[codec] ?? 1) * (QUALITY_FACTOR[quality] ?? 1);
+  return base * Math.pow(f / BASE_FPS, FPS_EXPONENT) * (CODEC_FACTOR[codec] ?? 1) * (QUALITY_FACTOR[quality] ?? 1);
 }
 
 // Decimal units throughout: Mbps × 3,600 s ÷ 8 = MB per hour, ÷ 1,000 = GB,
 // matching the way drive capacity is labelled.
-function storageGBPerDay(bitrateMbps, hours, cameras, motion) {
-  const factor = motion ? MOTION_STORAGE_FACTOR : 1;
+// recordedFraction: 1 for continuous, or e.g. 0.4 when motion recording keeps 40% of the time.
+function storageGBPerDay(bitrateMbps, hours, cameras, recordedFraction) {
+  const factor = typeof recordedFraction === 'number' ? recordedFraction : 1;
   return (bitrateMbps * 3600 * hours / 8 / 1000) * cameras * factor;
 }
+
+function gbToTiB(gb) {
+  return gb * 1e9 / Math.pow(2, 40);
+}
+
+// Usable capacity of n equal disks of sizeTB. Returns 0 when the layout needs more disks.
+const RAID_RULES = {
+  none: { label: 'No RAID', min: 1, usable: (n, s) => n * s },
+  raid1: { label: 'RAID 1', min: 2, usable: (n, s) => (n === 2 ? s : 0) },
+  raid5: { label: 'RAID 5', min: 3, usable: (n, s) => (n - 1) * s },
+  raid6: { label: 'RAID 6', min: 4, usable: (n, s) => (n - 2) * s },
+  raid10: { label: 'RAID 10', min: 4, usable: (n, s) => (n % 2 === 0 ? (n / 2) * s : 0) },
+};
 
 function gbToTB(gb) {
   return gb / 1000;
@@ -45,16 +62,20 @@ function fmt(n, digits = 2) {
   return n.toLocaleString('en-US', { maximumFractionDigits: digits });
 }
 
-// Raw capacity, before RAID or NVR limits.
-function suggestDisks(neededTB) {
+// Smallest layout (disk size first, then disk count up to 8) whose usable capacity covers neededTB.
+function suggestDisks(neededTB, raid = 'none') {
   if (!isFinite(neededTB) || neededTB <= 0) return '–';
+  const rule = RAID_RULES[raid] || RAID_RULES.none;
   for (const size of DISK_SIZES_TB) {
-    const count = Math.ceil(neededTB / size);
-    if (count <= 8) {
-      return count === 1 ? `1 × ${size} TB` : `${count} × ${size} TB`;
+    for (let n = rule.min; n <= 8; n++) {
+      const usable = rule.usable(n, size);
+      if (usable >= neededTB) {
+        if (raid === 'none' || !RAID_RULES[raid]) return n === 1 ? `1 × ${size} TB` : `${n} × ${size} TB`;
+        return `${n} × ${size} TB ${rule.label} (${fmt(usable, 1)} TB usable)`;
+      }
     }
   }
-  return `${fmt(neededTB, 1)} TB raw (RAID array)`;
+  return `${fmt(neededTB, 1)} TB usable needed (${rule.label}, more than 8 disks)`;
 }
 
 // Brand presets. Vendor values are the defaults their own online calculators fill in
@@ -95,6 +116,10 @@ function readInputs() {
     days: Math.max(1, Number(el('days').value) || 30),
     override: el('bitrateOverride').value,
     preset: el('preset').value,
+    motionPct: Math.min(100, Math.max(1, Number(el('motionPct').value) || DEFAULT_MOTION_PCT)),
+    audioKbps: Math.max(0, Number(el('audioKbps').value) || 0),
+    overheadPct: Math.max(0, Number(el('overheadPct').value) || 0),
+    raid: el('raid').value,
   };
 }
 
@@ -106,9 +131,10 @@ function calculate() {
     }
     return;
   }
-  const bitrateCam = bitratePerCamera(v);
+  const bitrateCam = bitratePerCamera(v) + v.audioKbps / 1000;
   const bandwidthTotal = bitrateCam * v.cameras;
-  const gbPerDay = storageGBPerDay(bitrateCam, v.hours, v.cameras, v.mode === 'motion');
+  const fraction = v.mode === 'motion' ? v.motionPct / 100 : 1;
+  const gbPerDay = storageGBPerDay(bitrateCam, v.hours, v.cameras, fraction) * (1 + v.overheadPct / 100);
   const totalGB = gbPerDay * v.days;
   const totalTB = gbToTB(totalGB);
 
@@ -117,8 +143,10 @@ function calculate() {
     bandwidthTotal >= 1000 ? `${fmt(bandwidthTotal / 1000)} Gbps` : fmt(bandwidthTotal);
   document.getElementById('storageDay').textContent = fmt(gbPerDay, 1);
   document.getElementById('storageTotal').textContent =
-    totalTB >= 1 ? `${fmt(totalTB)} TB` : `${fmt(totalGB, 0)} GB`;
-  document.getElementById('diskSuggestion').textContent = suggestDisks(totalTB * HEADROOM);
+    totalTB >= 1
+      ? `${fmt(totalTB)} TB (${fmt(gbToTiB(totalGB))} TiB)`
+      : `${fmt(totalGB, 0)} GB (${fmt(gbToTiB(totalGB) * 1024, 0)} GiB)`;
+  document.getElementById('diskSuggestion').textContent = suggestDisks(totalTB * HEADROOM, v.raid);
 
   const note = document.getElementById('overrideNote');
   if (note) note.hidden = !(Number(v.override) > 0);
@@ -147,6 +175,8 @@ if (typeof module === 'object' && module.exports) {
     bitratePerCamera,
     storageGBPerDay,
     gbToTB,
+    gbToTiB,
+    FPS_EXPONENT,
     suggestDisks,
   };
 }
