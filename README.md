@@ -14,19 +14,42 @@ Given a camera system — number of cameras, resolution, codec (H.264 / H.265 / 
 - Total storage for the retention period
 - Suggested hard disk configuration with 20% headroom
 
-Results update live as you change any input.
+Results update live as you change any input. If you know the bitrate the cameras are actually configured at, enter it in **Bitrate override** and it replaces the estimate.
 
 ## Formula
 
 ```
-Storage (GB) = bitrate (Mbps) × 3,600 × hours/day × days × cameras ÷ 8 ÷ 1,024
+Storage (GB) = bitrate (Mbps) × 3,600 × hours/day × days × cameras ÷ 8 ÷ 1,000
 ```
 
-Base bitrates are typical values for medium-quality H.264 at 25 FPS, scaled by resolution, frame rate, codec (H.265 ≈ 50%, H.265+ ≈ 35% of H.264) and quality level. Motion recording is approximated at 40% of continuous storage. Always confirm final sizing against your camera/NVR datasheet.
+Units are decimal throughout: 1 GB = 1,000 MB, 1 TB = 1,000 GB, which is how drive capacity is labelled. (Earlier versions divided by 1,024 twice while labelling the result in TB, which understated the requirement by about 4.6% and could suggest disks smaller than the target.)
+
+## Bitrates
+
+Base bitrates are field-calibrated, not datasheet maxima: they come from real H.265 installs running 15 FPS at Medium quality, where a 2 MP camera records at roughly 0.4 Mbps — the rate that puts 4 × 2 MP cameras at about 500 GB for 30 days of continuous recording.
+
+From that baseline the calculator scales by resolution, frame rate, codec (H.264 ≈ 1.8× H.265, H.265+ ≈ 0.7×) and quality level. Motion recording is approximated at 40% of continuous storage. Real bitrates vary by scene, vendor and encoder settings, so confirm final sizing against your camera/NVR datasheet, or type the configured bitrate into the override field.
+
+## Worked example
+
+16 cameras at 4 Mbps, 24 h/day, 30 days:
+
+```
+4 × 3,600 × 24 × 30 × 16 ÷ 8 ÷ 1,000 = 20,736 GB = 20.736 TB
+with 20% headroom: 24.8832 TB → 7 × 4 TB disks
+```
 
 ## Usage
 
 Open `index.html` in any browser, or use the GitHub Pages link above. No build step, no server, no dependencies.
+
+## Tests
+
+```
+node test.js
+```
+
+`test.js` checks the decimal-unit regression above and the field-calibrated default (4 × 2 MP, H.265, 15 FPS, Medium → about 500 GB for 30 days).
 
 ## Contributing
 
