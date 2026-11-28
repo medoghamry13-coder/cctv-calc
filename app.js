@@ -67,6 +67,15 @@ function fmt(n, digits = 2) {
 // filesystem takes a little more, so only part of the label is really usable.
 const DEFAULT_USABLE_PCT = 93;
 
+// Approximate net capacity per labelled size. GiB shown = label bytes / 2^30 (what Windows and
+// most recorders display); after format = about 2% less for the filesystem (assumption).
+function driveTable(sizes = [0.5, 1, 2, 3, 4, 6, 8, 10, 12, 16, 20], usablePct = DEFAULT_USABLE_PCT) {
+  return sizes.map((s) => {
+    const shown = (s * 1e12) / Math.pow(2, 30);
+    return { label: driveLabel(s), shownGiB: shown, formattedGiB: shown * 0.98, planningGB: s * 1000 * usablePct / 100 };
+  });
+}
+
 function driveLabel(sizeTB) {
   return sizeTB < 1 ? `${Math.round(sizeTB * 1000)} GB` : `${sizeTB} TB`;
 }
@@ -186,6 +195,11 @@ function calculate() {
 }
 
 if (typeof document !== 'undefined') {
+  const tb = document.getElementById('driveTable');
+  if (tb) {
+    tb.innerHTML = driveTable().map((r) =>
+      `<tr><td>${r.label}</td><td>${fmt(r.shownGiB, 0)} GiB</td><td>${fmt(r.formattedGiB, 0)} GiB</td><td>${fmt(r.planningGB, 0)} GB</td></tr>`).join('');
+  }
   document.querySelectorAll('#inputs input, #inputs select').forEach((el) => {
     el.addEventListener('input', calculate);
     el.addEventListener('change', calculate);
@@ -212,6 +226,7 @@ if (typeof module === 'object' && module.exports) {
     FPS_EXPONENT,
     suggestDisks,
     planDisks,
+    driveTable,
     DEFAULT_USABLE_PCT,
   };
 }
