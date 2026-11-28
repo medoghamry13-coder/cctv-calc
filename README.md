@@ -12,9 +12,9 @@ Given a camera system — number of cameras, resolution, codec (H.264 / H.265 / 
 - Total network bandwidth
 - Storage per day (GB)
 - Total storage for the retention period
-- Suggested hard disk configuration with 20% headroom
+- Suggested hard disk configuration with 20% headroom, for no RAID, RAID 1, 5, 6 or 10 (usable capacity after parity or mirroring)
 
-Results update live as you change any input. If you know the bitrate the cameras are actually configured at, enter it in **Bitrate override** and it replaces the estimate.
+Optional inputs: motion percentage, audio kbps per camera, NVR/filesystem overhead percentage. Totals show decimal TB and binary TiB. Results update live as you change any input. If you know the bitrate the cameras are actually configured at, enter it in **Bitrate override** and it replaces the estimate.
 
 ## Formula
 
@@ -28,7 +28,7 @@ Units are decimal throughout: 1 GB = 1,000 MB, 1 TB = 1,000 GB, which is how dri
 
 Base bitrates are field-calibrated, not datasheet maxima: they come from real H.265 installs running 15 FPS at Medium quality, where a 2 MP camera records at roughly 0.4 Mbps — the rate that puts 4 × 2 MP cameras at about 500 GB for 30 days of continuous recording.
 
-From that baseline the calculator scales by resolution, frame rate, codec (H.264 ≈ 1.8× H.265, H.265+ ≈ 0.7×) and quality level. Motion recording is approximated at 40% of continuous storage. Real bitrates vary by scene, vendor and encoder settings, so confirm final sizing against your camera/NVR datasheet, or type the configured bitrate into the override field.
+From that baseline the calculator scales by resolution, frame rate, codec (H.264 ≈ 1.8× H.265, H.265+ ≈ 0.7×) and quality level. Frame rate is scaled with an exponent of 0.75 rather than linearly, because bitrate does not grow 1:1 with FPS (approximate; confirm on real streams). Motion recording counts the percentage of time you set (default 40%). Real bitrates vary by scene, vendor and encoder settings, so confirm final sizing against your camera/NVR datasheet, or type the configured bitrate into the override field.
 
 ## Profiles
 
