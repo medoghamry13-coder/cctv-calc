@@ -1,0 +1,14 @@
+{
+  "name": "CCTV Storage Calculator",
+  "short_name": "cctv-calc",
+  "description": "CCTV bandwidth, storage, hard drive count and recording days calculator. By Ahmed Ghamry.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1117",
+  "theme_color": "#0e1117",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
