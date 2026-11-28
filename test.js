@@ -1,6 +1,6 @@
 // Regression tests for cctv-calc. Run with: node test.js
 const assert = require('assert');
-const { bitratePerCamera, storageGBPerDay, gbToTB, suggestDisks, planDisks, HEADROOM } = require('./app.js');
+const { bitratePerCamera, storageGBPerDay, gbToTB, suggestDisks, planDisks, driveTable, HEADROOM } = require('./app.js');
 
 // 1. Decimal units: 16 cameras × 4 Mbps × 24 h × 30 days = 20.736 TB,
 //    or 24.8832 TB with 20% headroom.
@@ -49,4 +49,9 @@ assert.strictEqual(planDisks(0.4, 'none', 0.5, 93).label, '500 GB');
 assert.strictEqual(planDisks(24.8832, 'none', 4, 93).count, 7);
 assert.strictEqual(planDisks(26.5, 'none', 4, 93).count, 8);
 
-console.log('ok — 6 regression groups pass');
+const dt = driveTable();
+assert.strictEqual(Math.round(dt.find((r) => r.label === '1 TB').shownGiB), 931);
+assert.strictEqual(Math.round(dt.find((r) => r.label === '500 GB').shownGiB), 466);
+assert.strictEqual(Math.round(dt.find((r) => r.label === '3 TB').shownGiB), 2794);
+
+console.log('ok — 7 regression groups pass');
