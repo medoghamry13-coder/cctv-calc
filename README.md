@@ -30,6 +30,18 @@ Base bitrates are field-calibrated, not datasheet maxima: they come from real H.
 
 From that baseline the calculator scales by resolution, frame rate, codec (H.264 ≈ 1.8× H.265, H.265+ ≈ 0.7×) and quality level. Motion recording is approximated at 40% of continuous storage. Real bitrates vary by scene, vendor and encoder settings, so confirm final sizing against your camera/NVR datasheet, or type the configured bitrate into the override field.
 
+## Profiles
+
+Pick the brand you are installing:
+
+- **Field-calibrated** (default): about 0.4 Mbps per 2 MP camera, H.265, 15 FPS, Medium, from real installs. Not a manufacturer figure.
+- **Dahua default**: 2048 Kbps per channel for 1080P, H.265, 25 FPS, the default in the [Dahua Disk & Bandwidth Calculator](https://dhtools.dahuasecurity.com/DiskBandwidthCalculator/).
+- **Hikvision default**: 2048 Kbps per channel for 1080P, H.265, 25 FPS, the default in the [Hikvision Storage and Network Calculator](https://tools.hikvision.com/calculatorTool/index.html#/?lan=en&toolId=TS20200928113A13) (Hikvision has retired it in favour of HiTools Designer, but it is still online).
+- **Uniview**: Uniview publishes no default bitrate, so this profile has no number and asks for your bitrate.
+- **Manual**: set everything yourself.
+
+Vendor figures are planning defaults. Tuned recorders often write well below them.
+
 ## Worked example
 
 16 cameras at 4 Mbps, 24 h/day, 30 days:
