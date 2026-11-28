@@ -20,4 +20,10 @@ assert.ok(Math.abs(defaultBitrate - 0.4) < 1e-9, `default bitrate was ${defaultB
 const defaultGB = storageGBPerDay(defaultBitrate, 24, 4, false) * 30;
 assert.ok(defaultGB > 480 && defaultGB < 560, `default storage was ${defaultGB} GB, expected ~500`);
 
-console.log('ok — 2 regression groups pass');
+// 3. Vendor presets: 2048 Kbps = 2.048 Mbps; Uniview has no number.
+const { PRESETS } = require('./app.js');
+assert.strictEqual(PRESETS.dahua.override, 2.048);
+assert.strictEqual(PRESETS.hikvision.override, 2.048);
+assert.strictEqual(PRESETS.uniview.override, '');
+
+console.log('ok — 3 regression groups pass');
