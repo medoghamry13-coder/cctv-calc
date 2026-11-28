@@ -113,6 +113,18 @@ function suggestDisks(neededTB, raid = 'none', size = 'auto', usablePct = DEFAUL
   return `${p.text} (${fmt(p.usableTB, p.usableTB < 10 ? 2 : 1)} TB usable)`;
 }
 
+// Reverse mode: how many days of recording fit on count drives of sizeTB (labelled).
+// Returns { usableTB, days, daysWithReserve } or null when the layout is not valid.
+function daysOfRecording(gbPerDay, count, sizeTB, raid = 'none', usablePct = DEFAULT_USABLE_PCT) {
+  const rule = RAID_RULES[raid] || RAID_RULES.none;
+  const n = Math.floor(Number(count));
+  if (!(gbPerDay > 0) || !(n >= rule.min) || !(sizeTB > 0)) return null;
+  const usableTB = rule.usable(n, sizeTB * Math.min(100, Math.max(50, usablePct)) / 100);
+  if (!(usableTB > 0)) return null;
+  const days = (usableTB * 1000) / gbPerDay;
+  return { usableTB, days, daysWithReserve: days / HEADROOM };
+}
+
 // Brand presets. Vendor values are the defaults their own online calculators fill in
 // for 1080P (2 MP), H.265, 25 FPS: 2048 Kbps per channel (Dahua Disk & Bandwidth
 // Calculator, Hikvision Storage and Network Calculator). Uniview publishes no
@@ -155,6 +167,8 @@ function readInputs() {
     audioKbps: Math.max(0, Number(el('audioKbps').value) || 0),
     overheadPct: Math.max(0, Number(el('overheadPct').value) || 0),
     raid: el('raid').value,
+    calcMode: el('calcMode').value,
+    driveCount: Number(el('driveCount').value) || 1,
     driveSize: el('driveSize').value,
     usablePct: Math.min(100, Math.max(50, Number(el('usablePct').value) || DEFAULT_USABLE_PCT)),
   };
@@ -163,7 +177,7 @@ function readInputs() {
 function calculate() {
   const v = readInputs();
   if (v.preset === 'uniview' && !(Number(v.override) > 0)) {
-    for (const id of ['bitrateCam', 'bandwidthTotal', 'storageDay', 'storageTotal', 'diskSuggestion', 'hddCount']) {
+    for (const id of ['daysOut', 'bitrateCam', 'bandwidthTotal', 'storageDay', 'storageTotal', 'diskSuggestion', 'hddCount']) {
       document.getElementById(id).textContent = '–';
     }
     return;
@@ -189,6 +203,21 @@ function calculate() {
   document.getElementById('hddNote').textContent = plan
     ? `Buy ${plan.count} drive${plan.count > 1 ? 's' : ''} labelled ${plan.label}${v.raid === 'none' ? '' : ' (' + RAID_RULES[v.raid].label + ')'}. Each gives about ${fmt(plan.size * v.usablePct / 100 * 1000 / 1.0737, 0)} GiB of real space in Windows or the recorder; you need ${fmt(totalTB * HEADROOM, 2)} TB usable (including 20% headroom).`
     : 'More than 24 drives needed: pick a bigger drive size.';
+
+  const rev = v.calcMode === 'days';
+  for (const el of document.querySelectorAll('[data-mode]')) {
+    el.hidden = el.dataset.mode !== (rev ? 'days' : 'plan');
+  }
+  if (rev) {
+    const size = v.driveSize === 'auto' ? NaN : Number(v.driveSize);
+    const r = isNaN(size) ? null : daysOfRecording(gbPerDay, v.driveCount, size, v.raid, v.usablePct);
+    document.getElementById('daysOut').textContent = r ? `${fmt(r.days, 1)} days` : '–';
+    document.getElementById('daysNote').textContent = isNaN(size)
+      ? 'Pick a hard drive size (not Auto) to see how many days fit.'
+      : r
+        ? `${v.driveCount} × ${driveLabel(size)}${v.raid === 'none' ? '' : ' ' + RAID_RULES[v.raid].label} gives about ${fmt(r.usableTB, 2)} TB usable. At ${fmt(gbPerDay, 1)} GB/day that is about ${fmt(r.days, 1)} days, or about ${fmt(r.daysWithReserve, 1)} days if you keep the 20% headroom free.`
+        : `This drive count does not work for ${RAID_RULES[v.raid].label}: it needs at least ${RAID_RULES[v.raid].min} drives${v.raid === 'raid1' ? ' (exactly 2)' : ''}.`;
+  }
 
   const note = document.getElementById('overrideNote');
   if (note) note.hidden = !(Number(v.override) > 0);
@@ -226,6 +255,7 @@ if (typeof module === 'object' && module.exports) {
     FPS_EXPONENT,
     suggestDisks,
     planDisks,
+    daysOfRecording,
     driveTable,
     DEFAULT_USABLE_PCT,
   };
