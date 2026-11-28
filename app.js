@@ -57,6 +57,31 @@ function suggestDisks(neededTB) {
   return `${fmt(neededTB, 1)} TB raw (RAID array)`;
 }
 
+// Brand presets. Vendor values are the defaults their own online calculators fill in
+// for 1080P (2 MP), H.265, 25 FPS: 2048 Kbps per channel (Dahua Disk & Bandwidth
+// Calculator, Hikvision Storage and Network Calculator). Uniview publishes no
+// default bitrate, so that preset needs the user's own figure.
+const PRESETS = {
+  field: { fps: 15, codec: 'h265', quality: 'medium', resolution: '1080p', override: '',
+    note: 'Field-calibrated from real H.265 installs at 15 FPS, Medium quality (about 0.4 Mbps per 2 MP camera). Not a manufacturer figure.' },
+  dahua: { fps: 25, codec: 'h265', quality: 'medium', resolution: '1080p', override: 2.048,
+    note: 'Dahua calculator default for 1080P, H.265, 25 FPS: 2048 Kbps per channel. A planning default, usually higher than what a tuned recorder writes.' },
+  hikvision: { fps: 25, codec: 'h265', quality: 'medium', resolution: '1080p', override: 2.048,
+    note: 'Hikvision calculator default for 1080P, H.265, 25 FPS: 2048 Kbps per channel. A planning default, usually higher than what a tuned recorder writes.' },
+  uniview: { override: '',
+    note: 'Uniview publishes no default bitrate (its calculator is a desktop tool). Enter your bitrate in the override field.' },
+  manual: { note: 'Free mode: set every value yourself.' },
+};
+
+function applyPreset(name) {
+  const p = PRESETS[name];
+  if (!p) return;
+  const el = (id) => document.getElementById(id);
+  for (const k of ['resolution', 'codec', 'fps', 'quality']) if (k in p) el(k).value = p[k];
+  if ('override' in p) el('bitrateOverride').value = p.override;
+  el('presetNote').textContent = p.note;
+}
+
 function readInputs() {
   const el = (id) => document.getElementById(id);
   return {
@@ -69,11 +94,18 @@ function readInputs() {
     hours: Math.min(24, Math.max(1, Number(el('hours').value) || 24)),
     days: Math.max(1, Number(el('days').value) || 30),
     override: el('bitrateOverride').value,
+    preset: el('preset').value,
   };
 }
 
 function calculate() {
   const v = readInputs();
+  if (v.preset === 'uniview' && !(Number(v.override) > 0)) {
+    for (const id of ['bitrateCam', 'bandwidthTotal', 'storageDay', 'storageTotal', 'diskSuggestion']) {
+      document.getElementById(id).textContent = '–';
+    }
+    return;
+  }
   const bitrateCam = bitratePerCamera(v);
   const bandwidthTotal = bitrateCam * v.cameras;
   const gbPerDay = storageGBPerDay(bitrateCam, v.hours, v.cameras, v.mode === 'motion');
@@ -97,11 +129,17 @@ if (typeof document !== 'undefined') {
     el.addEventListener('input', calculate);
     el.addEventListener('change', calculate);
   });
+  document.getElementById('preset').addEventListener('change', (e) => {
+    applyPreset(e.target.value);
+    calculate();
+  });
+  applyPreset('field');
   calculate();
 }
 
 if (typeof module === 'object' && module.exports) {
   module.exports = {
+    PRESETS,
     RESOLUTION_BASE_MBPS,
     CODEC_FACTOR,
     QUALITY_FACTOR,
