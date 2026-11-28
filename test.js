@@ -1,6 +1,6 @@
 // Regression tests for cctv-calc. Run with: node test.js
 const assert = require('assert');
-const { bitratePerCamera, storageGBPerDay, gbToTB, suggestDisks, planDisks, driveTable, HEADROOM } = require('./app.js');
+const { bitratePerCamera, storageGBPerDay, gbToTB, suggestDisks, planDisks, daysOfRecording, driveTable, HEADROOM } = require('./app.js');
 
 // 1. Decimal units: 16 cameras × 4 Mbps × 24 h × 30 days = 20.736 TB,
 //    or 24.8832 TB with 20% headroom.
@@ -49,9 +49,16 @@ assert.strictEqual(planDisks(0.4, 'none', 0.5, 93).label, '500 GB');
 assert.strictEqual(planDisks(24.8832, 'none', 4, 93).count, 7);
 assert.strictEqual(planDisks(26.5, 'none', 4, 93).count, 8);
 
+// 8. Reverse mode: 4 x 2MP field profile = 17.28 GB/day; 1 x 1 TB at 93% = 930 GB -> 53.8 days.
+const rv = daysOfRecording(17.28, 1, 1, 'none', 93);
+assert.ok(Math.abs(rv.days - 930 / 17.28) < 1e-9);
+assert.ok(Math.abs(rv.daysWithReserve - 930 / 17.28 / HEADROOM) < 1e-9);
+assert.strictEqual(daysOfRecording(17.28, 2, 1, 'raid5', 93), null);
+assert.ok(Math.abs(daysOfRecording(17.28, 4, 1, 'raid5', 100).usableTB - 3) < 1e-9);
+
 const dt = driveTable();
 assert.strictEqual(Math.round(dt.find((r) => r.label === '1 TB').shownGiB), 931);
 assert.strictEqual(Math.round(dt.find((r) => r.label === '500 GB').shownGiB), 466);
 assert.strictEqual(Math.round(dt.find((r) => r.label === '3 TB').shownGiB), 2794);
 
-console.log('ok — 7 regression groups pass');
+console.log('ok — 8 regression groups pass');
