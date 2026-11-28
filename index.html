@@ -16,6 +16,15 @@
   <section class="card" id="inputs">
     <h2>System</h2>
     <div class="grid">
+      <label>Profile
+        <select id="preset">
+          <option value="field" selected>Field-calibrated (real installs)</option>
+          <option value="dahua">Dahua default</option>
+          <option value="hikvision">Hikvision default</option>
+          <option value="uniview">Uniview (enter your bitrate)</option>
+          <option value="manual">Manual (free)</option>
+        </select>
+      </label>
       <label>Cameras
         <input type="number" id="cameras" min="1" max="2000" value="4">
       </label>
@@ -62,6 +71,7 @@
         <input type="number" id="days" min="1" max="3650" value="30">
       </label>
     </div>
+    <p class="hint" id="presetNote"></p>
     <p class="hint" id="overrideNote" hidden>Manual bitrate in use: resolution, codec, FPS and quality are ignored.</p>
   </section>
 
@@ -81,6 +91,7 @@
     <h2>How it works</h2>
     <p><code>Storage (GB) = bitrate (Mbps) × 3,600 × hours/day × days × cameras ÷ 8 ÷ 1,000</code></p>
     <p>Units are decimal: 1 GB = 1,000 MB and 1 TB = 1,000 GB, the way drive capacity is labelled. Base bitrates are field-calibrated from real H.265 installs at 15 FPS and Medium quality (about 0.4 Mbps per 2 MP camera), not manufacturer datasheet maxima. They scale with resolution, frame rate, codec (H.264 ≈ 1.8× H.265, H.265+ ≈ 0.7×) and quality. Motion recording is counted at 40% of continuous storage.</p>
+    <p><strong>Profiles:</strong> pick the brand you are installing. Dahua and Hikvision fill the default their own online calculators use for 1080P H.265 at 25 FPS (2048 Kbps per channel): <a href="https://dhtools.dahuasecurity.com/DiskBandwidthCalculator/">Dahua Disk &amp; Bandwidth Calculator</a>, <a href="https://tools.hikvision.com/calculatorTool/index.html#/?lan=en&amp;toolId=TS20200928113A13">Hikvision Storage and Network Calculator</a> (retired by Hikvision, still online). Uniview publishes no default bitrate, so that profile asks for yours. Field-calibrated and Manual stay available.</p>
     <p>Use <strong>Bitrate override</strong> when you know the camera's configured bitrate: it replaces the estimate and ignores resolution, codec, FPS and quality. Disk suggestions are raw capacity with 20% headroom, before RAID or NVR limits. Always confirm final sizing against your camera/NVR datasheet.</p>
   </section>
 </main>
