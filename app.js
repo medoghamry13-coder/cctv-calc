@@ -109,8 +109,9 @@ function planDisks(neededTB, raid = 'none', size = 'auto', usablePct = DEFAULT_U
 function suggestDisks(neededTB, raid = 'none', size = 'auto', usablePct = DEFAULT_USABLE_PCT) {
   if (!isFinite(neededTB) || neededTB <= 0) return '–';
   const p = planDisks(neededTB, raid, size, usablePct);
-  if (!p) return `More than 24 drives needed (${fmt(neededTB, 1)} TB usable)`;
-  return `${p.text} (${fmt(p.usableTB, p.usableTB < 10 ? 2 : 1)} TB usable)`;
+  const u = typeof tr === 'function' ? tr('usable') : 'usable';
+  if (!p) return typeof tr === 'function' ? tr('toomany', { tb: fmt(neededTB, 1) }) : `More than 24 drives needed (${fmt(neededTB, 1)} TB usable)`;
+  return `${p.text} (${fmt(p.usableTB, p.usableTB < 10 ? 2 : 1)} TB ${u})`;
 }
 
 // Reverse mode: how many days of recording fit on count drives of sizeTB (labelled).
@@ -141,13 +142,20 @@ const PRESETS = {
   manual: { note: 'Free mode: set every value yourself.' },
 };
 
+function updatePresetNote() {
+  const name = document.getElementById('preset').value;
+  const p = PRESETS[name];
+  if (!p) return;
+  document.getElementById('presetNote').textContent = typeof tr === 'function' ? tr('preset_' + name) : p.note;
+}
+
 function applyPreset(name) {
   const p = PRESETS[name];
   if (!p) return;
   const el = (id) => document.getElementById(id);
   for (const k of ['resolution', 'codec', 'fps', 'quality']) if (k in p) el(k).value = p[k];
   if ('override' in p) el('bitrateOverride').value = p.override;
-  el('presetNote').textContent = p.note;
+  updatePresetNote();
 }
 
 function readInputs() {
@@ -201,8 +209,9 @@ function calculate() {
   const plan = planDisks(totalTB * HEADROOM, v.raid, v.driveSize, v.usablePct);
   document.getElementById('hddCount').textContent = plan ? `${plan.count} × ${plan.label}` : '–';
   document.getElementById('hddNote').textContent = plan
-    ? `Buy ${plan.count} drive${plan.count > 1 ? 's' : ''} labelled ${plan.label}${v.raid === 'none' ? '' : ' (' + RAID_RULES[v.raid].label + ')'}. Each gives about ${fmt(plan.size * v.usablePct / 100 * 1000 / 1.0737, 0)} GiB of real space in Windows or the recorder; you need ${fmt(totalTB * HEADROOM, 2)} TB usable (including 20% headroom).`
-    : 'More than 24 drives needed: pick a bigger drive size.';
+    ? tr('hddNote', { drives: drivesPhrase(plan.count), label: plan.label, raid: v.raid === 'none' ? '' : ' (' + RAID_RULES[v.raid].label + ')',
+        gib: fmt(plan.size * v.usablePct / 100 * 1000 / 1.0737, 0), need: fmt(totalTB * HEADROOM, 2) })
+    : tr('toomany_note');
 
   const rev = v.calcMode === 'days';
   for (const el of document.querySelectorAll('[data-mode]')) {
@@ -211,12 +220,13 @@ function calculate() {
   if (rev) {
     const size = v.driveSize === 'auto' ? NaN : Number(v.driveSize);
     const r = isNaN(size) ? null : daysOfRecording(gbPerDay, v.driveCount, size, v.raid, v.usablePct);
-    document.getElementById('daysOut').textContent = r ? `${fmt(r.days, 1)} days` : '–';
+    document.getElementById('daysOut').textContent = r ? tr('days_unit', { n: fmt(r.days, 1) }) : '–';
     document.getElementById('daysNote').textContent = isNaN(size)
-      ? 'Pick a hard drive size (not Auto) to see how many days fit.'
+      ? tr('pickSize')
       : r
-        ? `${v.driveCount} × ${driveLabel(size)}${v.raid === 'none' ? '' : ' ' + RAID_RULES[v.raid].label} gives about ${fmt(r.usableTB, 2)} TB usable. At ${fmt(gbPerDay, 1)} GB/day that is about ${fmt(r.days, 1)} days, or about ${fmt(r.daysWithReserve, 1)} days if you keep the 20% headroom free.`
-        : `This drive count does not work for ${RAID_RULES[v.raid].label}: it needs at least ${RAID_RULES[v.raid].min} drives${v.raid === 'raid1' ? ' (exactly 2)' : ''}.`;
+        ? tr('daysNote', { count: v.driveCount, label: driveLabel(size), raid: v.raid === 'none' ? '' : ' ' + RAID_RULES[v.raid].label,
+            usable: fmt(r.usableTB, 2), gb: fmt(gbPerDay, 1), days: fmt(r.days, 1), reserve: fmt(r.daysWithReserve, 1) })
+        : tr('badCount', { raid: RAID_RULES[v.raid].label, min: RAID_RULES[v.raid].min, exact: v.raid === 'raid1' ? tr('exact') : '' });
   }
 
   const note = document.getElementById('overrideNote');
